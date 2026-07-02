@@ -1,0 +1,74 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const multer = require('multer');
+const fs = require('fs');
+const videoController = require('./controllers/video.controller');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, '../shared/uploads');
+
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+// Multer Storage Configuration
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+// Filter by supported types: mp4, mov, mkv, avi, mp3, wav
+const fileFilter = (req, file, cb) => {
+  const allowedExtensions = ['.mp4', '.mov', '.mkv', '.avi', '.mp3', '.wav'];
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowedExtensions.includes(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error(`Supported formats: ${allowedExtensions.join(', ')}`), false);
+  }
+};
+
+const upload = multer({ 
+  storage, 
+  fileFilter,
+  limits: { fileSize: 1024 * 1024 * 1024 } // 1GB Limit
+});
+
+// Middlewares
+app.use(cors({
+  exposedHeaders: ['Content-Disposition']
+}));
+app.use(express.json());
+
+// Routes v1
+const router = express.Router();
+
+router.post('/videos/upload', upload.array('files[]'), (req, res) => videoController.uploadVideos(req, res));
+router.get('/videos', (req, res) => videoController.getVideos(req, res));
+router.get('/videos/:id/transcript', (req, res) => videoController.getTranscript(req, res));
+router.put('/videos/:id/transcript', (req, res) => videoController.updateTranscript(req, res));
+router.delete('/videos/:id', (req, res) => videoController.deleteVideo(req, res));
+router.get('/videos/:id/export', (req, res) => videoController.exportTranscript(req, res));
+router.post('/videos/:id/process', (req, res) => videoController.processVideo(req, res));
+router.post('/videos/:id/pause', (req, res) => videoController.pauseVideo(req, res));
+router.get('/dashboard/statistics', (req, res) => videoController.getStats(req, res));
+
+app.use('/api/v1', router);
+
+// Error Handling Middleware
+app.use((err, req, res, next) => {
+  console.error('Express Error:', err.message);
+  res.status(500).json({ success: false, message: err.message });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`VidScribe Backend running on http://0.0.0.0:${PORT}`);
+});

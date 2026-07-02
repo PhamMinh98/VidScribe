@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+/frontend/node_modules/
+/backend/node_modules/
+/worker/venv/
+/worker/.venv/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local databases and uploads
+/backend/shared/vidscribe.db
+/backend/shared/uploads/*
+!/backend/shared/uploads/Video_Huong_Dan_Local.mp4
+!/backend/shared/uploads/mock-video-local-test_transcript.json
+/shared-data/
+/hf-cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+
+# Build outputs
+dist/
+build/
+*.log

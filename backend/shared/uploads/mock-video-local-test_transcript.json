@@ -1,0 +1,45 @@
+{
+  "raw": "Chào mừng bạn đến với VidScribe. Đây là bản dịch mẫu để bạn chạy thử nghiệm tính năng chỉnh sửa và tải phụ đề trực tiếp trên máy tính cục bộ.",
+  "segments": [
+    {
+      "start": 0,
+      "end": 4.5,
+      "text": "Chào mừng bạn đến với VidScribe."
+    },
+    {
+      "start": 4.5,
+      "end": 12,
+      "text": "Đây là bản dịch mẫu để bạn chạy thử nghiệm tính năng chỉnh sửa"
+    },
+    {
+      "start": 12,
+      "end": 18.5,
+      "text": "và tải phụ đề trực tiếp trên máy tính cục bộ."
+    }
+  ],
+  "chunks": [
+    {
+      "index": 0,
+      "start": 0,
+      "end": 18.5,
+      "raw": "Chào mừng bạn đến với VidScribe. Đây là bản dịch mẫu để bạn chạy thử nghiệm tính năng chỉnh sửa và tải phụ đề trực tiếp trên máy tính cục bộ.",
+      "segments": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "text": "Chào mừng bạn đến với VidScribe."
+        },
+        {
+          "start": 4.5,
+          "end": 12,
+          "text": "Đây là bản dịch mẫu để bạn chạy thử nghiệm tính năng chỉnh sửa"
+        },
+        {
+          "start": 12,
+          "end": 18.5,
+          "text": "và tải phụ đề trực tiếp trên máy tính cục bộ."
+        }
+      ]
+    }
+  ]
+}
