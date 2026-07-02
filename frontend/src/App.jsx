@@ -39,6 +39,68 @@ export default function App() {
   const [isDirty, setIsDirty] = useState(false);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
   const fileInputRef = useRef(null);
+  const mediaRef = useRef(null);
+  const timelineContainerRef = useRef(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [activeSegmentIndex, setActiveSegmentIndex] = useState(-1);
+  const [zoomScale, setZoomScale] = useState(15); // Default 15px per second
+
+  const isAudioFile = (filename) => {
+    if (!filename) return false;
+    const ext = filename.substring(filename.lastIndexOf('.')).toLowerCase();
+    return ['.mp3', '.wav'].includes(ext);
+  };
+
+  const handleTimeUpdate = () => {
+    if (mediaRef.current) {
+      setCurrentTime(mediaRef.current.currentTime);
+    }
+  };
+
+  const handleSegmentClick = (start) => {
+    if (mediaRef.current) {
+      mediaRef.current.currentTime = start;
+      mediaRef.current.play().catch(() => {});
+    }
+  };
+
+  const getGridTicks = () => {
+    const duration = selectedVideo ? selectedVideo.duration || 100 : 100;
+    const ticks = [];
+    let interval = 10;
+    if (zoomScale < 10) interval = 30;
+    else if (zoomScale < 25) interval = 10;
+    else if (zoomScale < 50) interval = 5;
+    else interval = 2;
+
+    for (let t = 0; t <= duration; t += interval) {
+      ticks.push(t);
+    }
+    return ticks;
+  };
+
+  // Sync scroll transcript segment into view
+  useEffect(() => {
+    if (activeTab !== 'detail') return;
+    const filtered = getFilteredSegments();
+    const activeIdx = filtered.findIndex(seg => currentTime >= seg.start && currentTime < seg.end);
+    if (activeIdx !== -1 && activeIdx !== activeSegmentIndex) {
+      setActiveSegmentIndex(activeIdx);
+      const activeEl = document.getElementById(`segment-${filtered[activeIdx].originalIndex}`);
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }, [currentTime, editedSegments, selectedChunkIndex, activeTab]);
+
+  // Sync scroll horizontal timeline viewport
+  useEffect(() => {
+    if (timelineContainerRef.current && activeTab === 'detail') {
+      const playheadPosition = currentTime * zoomScale;
+      const containerWidth = timelineContainerRef.current.clientWidth;
+      timelineContainerRef.current.scrollLeft = playheadPosition - containerWidth / 2;
+    }
+  }, [currentTime, activeTab, zoomScale]);
 
   // Fetch Dashboard Stats
   const fetchStats = async () => {
@@ -76,6 +138,8 @@ export default function App() {
   const fetchTranscript = async (id) => {
     try {
       setSelectedChunkIndex(null);
+      setCurrentTime(0);
+      setActiveSegmentIndex(-1);
       const res = await fetch(`${API_URL}/videos/${id}/transcript`);
       const data = await res.json();
       if (data.success) {
@@ -715,19 +779,22 @@ export default function App() {
       {/* DETAIL TRANSCRIPT TAB */}
       {activeTab === 'detail' && selectedVideo && (
         <div className="detail-layout">
-          <div className="glass-panel" style={{ padding: '1.5rem' }}>
-            <div className="detail-header">
+          
+          {/* Row 1: Actions Header */}
+          <div className="glass-panel detail-top-row" style={{ padding: '1.25rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
               <button 
                 className="btn btn-color-back" 
                 onClick={() => {
                   setSelectedVideo(null);
                   setActiveTab('list');
                 }}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
               >
                 <ArrowLeft size={16} /> Quay lại danh sách
               </button>
               
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 {isDirty && (
                   <button 
                     className="btn btn-primary" 
@@ -753,166 +820,319 @@ export default function App() {
                     <button 
                       onClick={() => handleDownload('txt', selectedChunkIndex)}
                       className="btn btn-color-txt"
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', padding: '6px 12px' }}
                     >
-                      <Download size={16} /> Tải Đoạn {selectedChunkIndex + 1} (TXT)
+                      <Download size={14} /> Tải Đoạn {selectedChunkIndex + 1} (TXT)
                     </button>
                     <button 
                       onClick={() => handleDownload('srt', selectedChunkIndex)}
                       className="btn btn-color-srt"
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', padding: '6px 12px' }}
                     >
-                      <Download size={16} /> Tải Đoạn {selectedChunkIndex + 1} (SRT)
+                      <Download size={14} /> Tải Đoạn {selectedChunkIndex + 1} (SRT)
                     </button>
                   </>
                 )}
-
                 <button 
                   onClick={() => handleDownload('txt')}
                   className="btn btn-color-txt"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', padding: '6px 12px' }}
                 >
-                  <Download size={16} /> Tải cả video (TXT)
+                  <Download size={14} /> Tải cả video (TXT)
                 </button>
                 <button 
                   onClick={() => handleDownload('srt')}
                   className="btn btn-color-srt"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', padding: '6px 12px' }}
                 >
-                  <Download size={16} /> Tải cả video (SRT)
+                  <Download size={14} /> Tải cả video (SRT)
                 </button>
                 <button 
                   onClick={() => handleDownload('vtt')}
                   className="btn btn-color-vtt"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', padding: '6px 12px' }}
                 >
-                  <Download size={16} /> Tải cả video (VTT)
+                  <Download size={14} /> Tải cả video (VTT)
                 </button>
               </div>
             </div>
+          </div>
 
-            <div style={{ marginBottom: '1.5rem' }}>
-              <h2 style={{ marginBottom: '0.25rem' }}>{selectedVideo.filename}</h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                Thời lượng: {selectedVideo.duration ? formatDuration(selectedVideo.duration) : '--:--'} | 
-                Dung lượng: {formatBytes(selectedVideo.filesize)} | 
-                Thời gian AI xử lý: {selectedVideo.processing_time ? `${selectedVideo.processing_time}s` : ''}
-              </p>
+          {/* Row 2: Two-column Panel */}
+          <div className="detail-middle-row">
+            
+            {/* Column 1: Video Player, Info, and Chunks */}
+            <div className="glass-panel media-player-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <h3 style={{ borderBottom: '1px solid var(--panel-border)', paddingBottom: '0.5rem', color: '#fff', margin: 0 }}>
+                Trình Phát Đa Phương Tiện
+              </h3>
+              
+              {transcriptData.file_path ? (
+                isAudioFile(selectedVideo.filename) ? (
+                  <audio
+                    ref={mediaRef}
+                    src={`${API_URL.replace('/api/v1', '')}/uploads/${transcriptData.file_path.split(/[\\/]/).pop()}`}
+                    controls
+                    className="media-element"
+                    onTimeUpdate={handleTimeUpdate}
+                  />
+                ) : (
+                  <video
+                    ref={mediaRef}
+                    src={`${API_URL.replace('/api/v1', '')}/uploads/${transcriptData.file_path.split(/[\\/]/).pop()}`}
+                    controls
+                    className="media-element"
+                    onTimeUpdate={handleTimeUpdate}
+                  />
+                )
+              ) : (
+                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '1rem' }}>
+                  Đang tải tệp đa phương tiện...
+                </p>
+              )}
+
+              {/* Video Info metadata relocated here */}
+              <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
+                <h2 style={{ fontSize: '1.2rem', marginBottom: '0.5rem', color: '#fff', wordBreak: 'break-all' }}>{selectedVideo.filename}</h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0, lineHeight: '1.6' }}>
+                  ⏱️ **Thời lượng**: {selectedVideo.duration ? formatDuration(selectedVideo.duration) : '--:--'} <br />
+                  📁 **Dung lượng**: {formatBytes(selectedVideo.filesize)} <br />
+                  ⚙️ **Thời gian AI xử lý**: {selectedVideo.processing_time ? `${selectedVideo.processing_time}s` : 'Chưa có thông tin'}
+                </p>
+              </div>
+
+              {/* Chunk tabs selector relocated here */}
+              {transcriptData.chunks && transcriptData.chunks.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <h4 style={{ color: '#fff', fontSize: '0.9rem', margin: 0 }}>Phân đoạn nhỏ:</h4>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      className="btn"
+                      style={{
+                        background: selectedChunkIndex === null ? 'var(--primary)' : 'rgba(255, 255, 255, 0.05)',
+                        color: '#fff',
+                        borderColor: selectedChunkIndex === null ? 'var(--primary)' : 'var(--panel-border)',
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        fontSize: '12px'
+                      }}
+                      onClick={() => setSelectedChunkIndex(null)}
+                    >
+                      Toàn bộ Video
+                    </button>
+                    {transcriptData.chunks.map((chunk, idx) => (
+                      <button
+                        key={idx}
+                        className="btn"
+                        style={{
+                          background: selectedChunkIndex === idx ? 'var(--primary)' : 'rgba(255, 255, 255, 0.05)',
+                          color: '#fff',
+                          borderColor: selectedChunkIndex === idx ? 'var(--primary)' : 'var(--panel-border)',
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          fontSize: '12px'
+                        }}
+                        onClick={() => setSelectedChunkIndex(idx)}
+                      >
+                        Đoạn {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                <p style={{ fontWeight: '600', color: '#fff', marginBottom: '0.25rem' }}>💡 Hướng dẫn nhanh:</p>
+                <p>• Nhấp vào nhãn <span style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Bắt đầu:</span> của bất kỳ đoạn phụ đề bên phải để di chuyển nhanh video đến mốc thời gian đó (Click-to-Seek).</p>
+                <p>• Phân đoạn phụ đề đang phát sẽ tự động được làm nổi bật và cuộn vào màn hình.</p>
+              </div>
             </div>
 
-            {/* Chunk/Segment Tab Selector */}
-            {transcriptData.chunks && transcriptData.chunks.length > 0 && (
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '1.5rem', flexWrap: 'wrap', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem' }}>
-                <button
-                  className="btn"
-                  style={{
-                    background: selectedChunkIndex === null ? 'var(--primary)' : 'rgba(255, 255, 255, 0.05)',
-                    color: '#fff',
-                    borderColor: selectedChunkIndex === null ? 'var(--primary)' : 'var(--panel-border)',
-                    padding: '6px 12px',
-                    borderRadius: '6px'
-                  }}
-                  onClick={() => setSelectedChunkIndex(null)}
-                >
-                  Toàn bộ Video
-                </button>
-                {transcriptData.chunks.map((chunk, idx) => (
-                  <button
-                    key={idx}
-                    className="btn"
-                    style={{
-                      background: selectedChunkIndex === idx ? 'var(--primary)' : 'rgba(255, 255, 255, 0.05)',
-                      color: '#fff',
-                      borderColor: selectedChunkIndex === idx ? 'var(--primary)' : 'var(--panel-border)',
-                      padding: '6px 12px',
-                      borderRadius: '6px'
-                    }}
-                    onClick={() => setSelectedChunkIndex(idx)}
-                  >
-                    Đoạn {idx + 1} ({formatDuration(chunk.start)} - {formatDuration(chunk.end)})
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* Column 2: Timeline list */}
+            <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '100%', maxHeight: '680px' }}>
+              <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '0.5rem', color: '#fff', margin: 0 }}>
+                Timeline Transcript {selectedChunkIndex !== null ? `(Đoạn ${selectedChunkIndex + 1})` : '(Toàn bộ)'}
+              </h3>
 
-            <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '0.5rem' }}>
-              Timeline Transcript {selectedChunkIndex !== null ? `(Đoạn ${selectedChunkIndex + 1})` : '(Toàn bộ)'}
-            </h3>
-
-            <div className="timeline-container glass-panel">
+              <div className="timeline-container glass-panel" style={{ flex: 1, overflowY: 'auto' }}>
               {getFilteredSegments().length === 0 ? (
                 <p style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                   Không có dữ liệu timeline.
                 </p>
               ) : (
-                getFilteredSegments().map((seg) => (
-                  <div key={seg.originalIndex} className="timeline-segment" style={{ alignItems: 'center' }}>
-                    
-                    {/* Time Editing Inputs */}
-                    <div className="time-input-container">
-                      <div className="time-input-row">
-                        <span>Bắt đầu:</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          className="time-number-input"
-                          value={seg.start}
-                          onChange={(e) => handleSegmentTimeChange(seg.originalIndex, 'start', e.target.value)}
+                getFilteredSegments().map((seg) => {
+                  const isActive = currentTime >= seg.start && currentTime < seg.end;
+                  return (
+                    <div 
+                      key={seg.originalIndex} 
+                      id={`segment-${seg.originalIndex}`}
+                      className={`timeline-segment ${isActive ? 'active-highlight' : ''}`}
+                      style={{ alignItems: 'center' }}
+                    >
+                      
+                      {/* Time Editing Inputs */}
+                      <div className="time-input-container">
+                        <div className="time-input-row">
+                          <span 
+                            onClick={() => handleSegmentClick(seg.start)}
+                            title="Nhấp để chuyển trình phát đến mốc này"
+                            style={{ cursor: 'pointer', color: 'var(--primary)', textDecoration: 'underline', fontWeight: 'bold' }}
+                          >
+                            Bắt đầu:
+                          </span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            className="time-number-input"
+                            value={seg.start}
+                            onChange={(e) => handleSegmentTimeChange(seg.originalIndex, 'start', e.target.value)}
+                          />
+                        </div>
+                        <div className="time-input-row">
+                          <span>Kết thúc:</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            className="time-number-input"
+                            value={seg.end}
+                            onChange={(e) => handleSegmentTimeChange(seg.originalIndex, 'end', e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Textarea Editor */}
+                      <div style={{ flex: 1 }}>
+                        <textarea
+                          className="segment-edit-input"
+                          value={seg.text}
+                          onChange={(e) => handleSegmentTextChange(seg.originalIndex, e.target.value)}
+                          rows={1}
+                          onInput={(e) => {
+                            e.target.style.height = 'auto';
+                            e.target.style.height = e.target.scrollHeight + 'px';
+                          }}
                         />
                       </div>
-                      <div className="time-input-row">
-                        <span>Kết thúc:</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          className="time-number-input"
-                          value={seg.end}
-                          onChange={(e) => handleSegmentTimeChange(seg.originalIndex, 'end', e.target.value)}
-                        />
-                      </div>
-                    </div>
 
-                    {/* Textarea Editor */}
-                    <div style={{ flex: 1 }}>
-                      <textarea
-                        className="segment-edit-input"
-                        value={seg.text}
-                        onChange={(e) => handleSegmentTextChange(seg.originalIndex, e.target.value)}
-                        rows={1}
-                        onInput={(e) => {
-                          e.target.style.height = 'auto';
-                          e.target.style.height = e.target.scrollHeight + 'px';
-                        }}
-                      />
-                    </div>
-
-                    {/* Segment Action Buttons */}
-                    <div className="segment-actions">
-                      {seg.originalIndex < editedSegments.length - 1 && (
+                      {/* Segment Action Buttons */}
+                      <div className="segment-actions">
+                        {seg.originalIndex < editedSegments.length - 1 && (
+                          <button
+                            className="btn btn-color-merge"
+                            onClick={() => handleMergeSegment(seg.originalIndex)}
+                            title="Gộp đoạn này với đoạn ngay sau nó"
+                            style={{ padding: '4px 8px', fontSize: '12px' }}
+                          >
+                            Gộp dưới
+                          </button>
+                        )}
                         <button
-                          className="btn btn-color-merge"
-                          onClick={() => handleMergeSegment(seg.originalIndex)}
-                          title="Gộp đoạn này với đoạn ngay sau nó"
+                          className="btn btn-color-delete"
+                          onClick={() => handleDeleteSegment(seg.originalIndex)}
+                          title="Xóa đoạn này"
                           style={{ padding: '4px 8px', fontSize: '12px' }}
                         >
-                          Gộp dưới
+                          Xóa đoạn
                         </button>
-                      )}
-                      <button
-                        className="btn btn-color-delete"
-                        onClick={() => handleDeleteSegment(seg.originalIndex)}
-                        title="Xóa đoạn này"
-                        style={{ padding: '4px 8px', fontSize: '12px' }}
-                      >
-                        Xóa đoạn
-                      </button>
-                    </div>
+                      </div>
 
-                  </div>
-                ))
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
+        </div>
+
+        {/* Horizontal Visual Timeline Track at the bottom */}
+          <div className="glass-panel horizontal-timeline-section" style={{ gridColumn: '1 / -1', padding: '1.5rem', marginTop: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+              <h4 style={{ color: '#fff', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span>🎬 Dòng thời gian trực quan (Timeline Track)</span>
+              </h4>
+              
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  Thời gian: <strong style={{ color: 'var(--primary)' }}>{formatDuration(currentTime)}</strong> / {selectedVideo.duration ? formatDuration(selectedVideo.duration) : '--:--'}
+                </span>
+                
+                {/* Zoom Controls */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255, 255, 255, 0.03)', padding: '4px 12px', borderRadius: '20px', border: '1px solid var(--panel-border)' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>🔍 Thu nhỏ</span>
+                  <input 
+                    type="range" 
+                    min="5" 
+                    max="80" 
+                    value={zoomScale} 
+                    onChange={(e) => setZoomScale(Number(e.target.value))} 
+                    style={{ cursor: 'pointer', accentColor: 'var(--primary)', width: '100px', height: '4px' }}
+                  />
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Phóng to</span>
+                </div>
+              </div>
+            </div>
+            
+            <div 
+              ref={timelineContainerRef}
+              className="horizontal-timeline-viewport"
+              onClick={(e) => {
+                if (mediaRef.current && selectedVideo.duration) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const clickX = e.clientX - rect.left + e.currentTarget.scrollLeft;
+                  const targetTime = Math.max(0, Math.min(selectedVideo.duration, clickX / zoomScale));
+                  mediaRef.current.currentTime = targetTime;
+                  setCurrentTime(targetTime);
+                }
+              }}
+            >
+              <div 
+                className="horizontal-timeline-track"
+                style={{ width: `${(selectedVideo.duration || 100) * zoomScale}px`, padding: '20px 0 0 0' }}
+              >
+                {/* Dynamic Grid Time Ticks */}
+                {getGridTicks().map((t) => (
+                  <div 
+                    key={t} 
+                    className="timeline-grid-tick" 
+                    style={{ left: `${t * zoomScale}px` }}
+                  >
+                    <span className="tick-label">{formatDuration(t)}</span>
+                  </div>
+                ))}
+
+                {/* Visual Segment Blocks */}
+                {editedSegments.map((seg) => {
+                  const width = (seg.end - seg.start) * zoomScale;
+                  const left = seg.start * zoomScale;
+                  const isActive = currentTime >= seg.start && currentTime < seg.end;
+                  return (
+                    <div
+                      key={seg.originalIndex}
+                      className={`horizontal-segment-block ${isActive ? 'active-block' : ''}`}
+                      style={{
+                        left: `${left}px`,
+                        width: `${width}px`
+                      }}
+                      title={`[${formatDuration(seg.start)} - ${formatDuration(seg.end)}] ${seg.text}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSegmentClick(seg.start);
+                      }}
+                    >
+                      <span className="block-text">{seg.text}</span>
+                    </div>
+                  );
+                })}
+
+                {/* Moving Red Playhead Line */}
+                <div 
+                  className="timeline-playhead"
+                  style={{ left: `${currentTime * zoomScale}px` }}
+                />
+              </div>
+            </div>
+          </div>
+
         </div>
       )}
 

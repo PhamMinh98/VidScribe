@@ -4,6 +4,37 @@ Tất cả các thay đổi quan trọng đối với dự án VidScribe sẽ đ
 
 ---
 
+## [1.2.0] - 2026-07-02
+
+### 📌 Điểm Mới (Added)
+- **Trình phát video tích hợp (Interactive Media Player)**:
+  - Tích hợp trình phát video/audio trực tiếp trên giao diện chi tiết transcript.
+  - Hỗ trợ **Click-to-Seek**: nhấp vào nhãn "Bắt đầu" của bất kỳ đoạn phụ đề bên phải để nhảy trình phát tới mốc thời gian đó ngay lập tức.
+  - **Auto-Highlight**: phân đoạn phụ đề đang phát được tự động làm nổi bật (highlight) với viền tím và bóng đổ, cuộn vào tầm nhìn (auto-scroll).
+- **Bố cục 3 hàng kiểu YouTube Studio (3-Row Layout)**:
+  - **Hàng 1 (Top)**: Thanh điều khiển tập trung toàn bộ nút thao tác (Quay lại, Lưu, Sao chép, Tải file TXT/SRT/VTT theo đoạn hoặc gộp).
+  - **Hàng 2 (Middle)**: Chia 2 cột — Cột trái chứa video player, thông tin file, chunk selector; Cột phải chứa danh sách timeline transcript cuộn dọc.
+  - **Hàng 3 (Bottom)**: Dòng thời gian trực quan ngang (Horizontal Timeline Track).
+- **Dòng thời gian trực quan có zoom (Zoomable Horizontal Timeline Track)**:
+  - Thanh trượt zoom (Thu nhỏ ↔ Phóng to) cho phép thay đổi tỷ lệ pixel/giây từ 5px đến 80px.
+  - Hiển thị vạch chia thời gian động (Dynamic Grid Ticks) với nhãn thời gian tự động điều chỉnh khoảng cách theo mức zoom.
+  - Đường playhead màu đỏ di chuyển realtime theo tiến trình video.
+  - Nhấp vào bất kỳ vị trí nào trên timeline track để seek video đến thời điểm đó.
+  - Các block phân đoạn (segment blocks) hiển thị tỷ lệ chính xác theo thời lượng, block đang phát được highlight.
+- **Backend phục vụ file tĩnh**:
+  - Thêm route `/uploads` phục vụ file media tĩnh để trình phát video frontend truy cập trực tiếp.
+  - Trả thêm trường `file_path` trong API `getTranscript` để frontend xây dựng URL media.
+
+### 🔧 Sửa Lỗi (Fixed)
+- **Docker .dockerignore**: Tạo file `.dockerignore` ở backend và frontend để loại bỏ `node_modules` Windows khỏi quá trình build Docker, sửa lỗi `Exec format error` trên Alpine Linux.
+
+### 🎨 Cải Thiện Giao Diện (UI/UX Improvements)
+- Thông tin metadata video (tên file, thời lượng, dung lượng, thời gian AI xử lý) được hiển thị trong khung thông tin riêng biệt dưới video player.
+- Chunk selector được chuyển xuống dưới thông tin video với giao diện compact hơn.
+- Hướng dẫn nhanh "Click-to-Seek" hiển thị ngay dưới video player.
+
+---
+
 ## [1.1.0] - 2026-07-02
 
 ### 📌 Điểm Mới (Added)

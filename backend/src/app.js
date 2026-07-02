@@ -47,6 +47,7 @@ app.use(cors({
   exposedHeaders: ['Content-Disposition']
 }));
 app.use(express.json());
+app.use('/uploads', express.static(uploadDir));
 
 // Routes v1
 const router = express.Router();

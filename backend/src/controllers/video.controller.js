@@ -140,6 +140,7 @@ class VideoController {
         data: {
           video_id: video.id,
           filename: video.filename,
+          file_path: video.file_path,
           duration: video.duration,
           status: video.status,
           raw_transcript: transcript ? transcript.raw_transcript : '',
