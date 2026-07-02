@@ -232,7 +232,7 @@ class WorkerEngine:
                         chunk_path
                     ]
                     print(f"Extracting chunk {idx}: {cmd}")
-                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=True, timeout=300)
 
                     try:
                         # Transcribe chunk

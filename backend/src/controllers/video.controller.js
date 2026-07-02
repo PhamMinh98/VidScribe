@@ -2,14 +2,16 @@ const db = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 function getVideoDuration(filePath) {
   try {
-    const output = execSync(
-      `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${filePath}"`,
-      { encoding: 'utf8' }
-    );
+    const output = execFileSync('ffprobe', [
+      '-v', 'error',
+      '-show_entries', 'format=duration',
+      '-of', 'default=noprint_wrappers=1:nokey=1',
+      filePath
+    ], { encoding: 'utf8' });
     return parseFloat(output.trim()) || 0;
   } catch (err) {
     console.error('Failed to get video duration via ffprobe:', err.message);
